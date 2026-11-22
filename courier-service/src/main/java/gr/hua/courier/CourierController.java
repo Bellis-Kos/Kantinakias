@@ -6,12 +6,21 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.server.ResponseStatusException;
+
 
 //Diaxeirisi aitimatwn pou aforoun to courier service
 @RestController
 public class CourierController {
     
     private final CourierService courierService;
+    //Diavazei to API key apo to application.properties
+    @Value("${courier.api-key}")
+    private String apiKey;
 
     //Sindeei ton controller me to service pou ypologixei ton xrono paradoshs
     public CourierController(CourierService courierService) {
@@ -71,4 +80,17 @@ public class CourierController {
     public String handleIllegalArgumentException(IllegalArgumentException e) {
         return e.getMessage();
     }
+
+    //Dexetai ena aitima gia nea paradosi
+    @PostMapping("/courier/deliveries")
+    public DeliveryResponse createDelivery(@RequestHeader(value = "X-API-KEY", required = false) String providedKey, @RequestBody DeliveryRequest request) {
+        //Elegxoume an API key leipei h einai lathos
+        if (providedKey == null || !apiKey.equals(providedKey)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid or missing API key.");
+        }
+        
+        //An to kleidi einai swsto sunexizoume tin paradosi
+        return courierService.createDelivery(request);
+    }
+    
 }

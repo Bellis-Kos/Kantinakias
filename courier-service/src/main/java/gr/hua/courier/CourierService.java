@@ -62,4 +62,15 @@ public class CourierService {
         //Ypothetoume oti odiki apostasi 30% megaliteri. Suntelestis 1.3 einai paradoxi, oxi pragmatiki metrisi
         return straightDistanceKm * 1.3; 
     }
+
+    //Dimiourgia apantisis gia mia nea paradosi
+    //DeliveryRequest request: dexetai ta stoixeia tis paraggelias
+    public DeliveryResponse createDelivery(DeliveryRequest request) {
+        //Elegxos oti exei orderId kai dieuthinsi oxi keni 
+        if(request == null || request.getOrderId() == null || request.getDeliveryAddress() == null || request.getDeliveryAddress().isBlank()) {
+            throw new IllegalArgumentException("Invalid delivery request");
+        }
+        //Dimiourgia apantisis me to orderId kai to status tis paraggelias
+        return new DeliveryResponse(request.getOrderId(), "ASSIGNED");
+    }
 }
