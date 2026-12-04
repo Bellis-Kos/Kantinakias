@@ -77,6 +77,20 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.message").value("Email is already registered."));
     }
 
+    @Test
+    void invalidRegistrationPayloadReturnsBadRequest() throws Exception {
+        AuthService authService = mock(AuthService.class);
+        MockMvc mockMvc = createMockMvc(authService);
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"not-an-email","password":"short"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").exists());
+    }
+
     private static MockMvc createMockMvc(AuthService authService) {
         return MockMvcBuilders.standaloneSetup(new AuthController(authService))
                 .setControllerAdvice(new AuthExceptionHandler())

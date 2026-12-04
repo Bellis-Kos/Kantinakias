@@ -4,6 +4,7 @@ import gr.hua.kantinakias.dto.auth.AuthResponse;
 import gr.hua.kantinakias.dto.auth.LoginRequest;
 import gr.hua.kantinakias.dto.auth.RegisterRequest;
 import gr.hua.kantinakias.service.AuthService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -22,13 +23,13 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@RequestBody RegisterRequest request) {
+    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new AuthResponse(authService.register(request)));
     }
 
     @PostMapping("/login")
-    public AuthResponse login(@RequestBody LoginRequest request) {
+    public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return new AuthResponse(authService.login(request));
     }
 }

@@ -7,6 +7,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 
 @RestControllerAdvice
 public class AuthExceptionHandler {
@@ -22,6 +23,16 @@ public class AuthExceptionHandler {
     public ResponseEntity<AuthErrorResponse> handleInvalidRequest(IllegalArgumentException exception) {
         return ResponseEntity.badRequest()
                 .body(new AuthErrorResponse(exception.getMessage()));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<AuthErrorResponse> handleValidationFailure(
+            MethodArgumentNotValidException exception) {
+        String message = exception.getBindingResult().getFieldErrors().stream()
+                .map(error -> error.getField() + ": " + error.getDefaultMessage())
+                .findFirst()
+                .orElse("Invalid request.");
+        return ResponseEntity.badRequest().body(new AuthErrorResponse(message));
     }
 
     @ExceptionHandler(ResponseStatusException.class)
