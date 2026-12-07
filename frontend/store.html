@@ -116,16 +116,21 @@
             const menuList = document.getElementById("menuList");
             menuList.innerHTML = "";
 
-            currentStore.menu.forEach(item => {
+            // Load any extra menu items added by the owner from localStorage
+            const savedMenuItems = JSON.parse(localStorage.getItem("kantinakias_menu")) || [];
+            const extraItems = savedMenuItems.filter(item => String(item.storeId) === String(storeId));
+            const allProducts = [...currentStore.menu, ...extraItems];
+
+            allProducts.forEach(item => {
                 const card = document.createElement("div");
                 card.className = "product-card";
                 card.innerHTML = `
                     <div class="product-info">
                         <h4>${item.name}</h4>
                         <p>${item.desc}</p>
-                        <span class="product-price">${item.price.toFixed(2)} €</span>
+                        <span class="product-price">${Number(item.price).toFixed(2)} €</span>
                     </div>
-                    <button class="btn-add" onclick="addToCart('${item.name}', ${item.price})">+ Add</button>
+                    <button class="btn-add" onclick="addToCart('${item.name.replace(/'/g, "\\'")}', ${item.price})">+ Add</button>
                 `;
                 menuList.appendChild(card);
             });
@@ -171,10 +176,44 @@
 
         function submitOrder() {
             if (cart.length === 0) {
-                alert("Please add at least one item to your cart first!");
+                alert("Your cart is empty!");
                 return;
             }
-            alert(`Your order from ${currentStore.name} (Total: ${document.getElementById("totalPrice").textContent}) has been sent!`);
+
+            // Group items by name and count quantities
+            const itemCounts = {};
+            let total = 0;
+            cart.forEach(item => {
+                itemCounts[item.name] = (itemCounts[item.name] || 0) + 1;
+                total += item.price;
+            });
+            const itemsSummary = Object.entries(itemCounts)
+                .map(([name, qty]) => `${qty}x ${name}`)
+                .join(", ");
+
+            // Get store ID and name from URL and page
+            const urlParams = new URLSearchParams(window.location.search);
+            const storeId = urlParams.get("id") || "1";
+            const storeName = document.getElementById("storeName").textContent;
+
+            // Create a new order object
+            const newOrder = {
+                id: Math.floor(300 + Math.random() * 700),
+                storeId: storeId,
+                storeName: storeName,
+                customer: "Guest Customer",
+                items: itemsSummary,
+                total: total,
+                status: "Pending",
+                date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            };
+
+            // Save to localStorage
+            const savedOrders = JSON.parse(localStorage.getItem("kantinakias_orders")) || [];
+            savedOrders.unshift(newOrder);
+            localStorage.setItem("kantinakias_orders", JSON.stringify(savedOrders));
+
+            alert(`Order #${newOrder.id} sent to ${storeName}! Check "My Orders" or the "Owner Panel".`);
             cart = [];
             renderCart();
         }

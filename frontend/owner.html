@@ -12,9 +12,13 @@
         .nav-buttons button { margin-left: 10px; padding: 8px 15px; cursor: pointer; border: none; border-radius: 4px; font-weight: bold; background: linear-gradient(135deg, #d35400, #800020); color: white; transition: opacity 0.2s ease; }
         .nav-buttons button:hover { opacity: 0.85; }
 
-        .dashboard-banner { background-color: #2431a7; color: white; padding: 25px; text-align: center; }
-        .dashboard-banner h2 { margin: 0 0 5px 0; font-size: 26px; }
-        .dashboard-banner p { margin: 0; color: #fafafa; }
+       .dashboard-banner { background-color: #180967; color: white; padding: 25px; text-align: center; }
+        .dashboard-banner h2 { margin: 0 0 8px 0; font-size: 26px; }
+        .dashboard-banner p { margin: 0 0 15px 0; color: #fafafa; }
+        
+       .store-selector { display: inline-flex; align-items: center; gap: 10px; background: rgba(25, 0, 50, 0.65); padding: 8px 16px; border-radius: 6px; }
+        .store-selector label { font-size: 14px; font-weight: bold; color: #fafafa; }
+        .store-selector select { padding: 6px 12px; border-radius: 4px; border: none; font-weight: bold; color: #044621; cursor: pointer; }
 
         .main-layout { display: flex; gap: 30px; max-width: 1200px; margin: 30px auto; padding: 0 20px; align-items: flex-start; }
 
@@ -38,7 +42,7 @@
         .form-group input, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-family: inherit; }
         
         .btn-submit { width: 100%; padding: 12px; background: linear-gradient(135deg, #d1749e, #b4153c); color: white; border: none; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer; transition: opacity 0.2s ease; }
-        .btn-submit:hover { opacity: 0.50; }
+        .btn-submit:hover { opacity: 0.85; }
     </style>
 </head>
 <body>
@@ -52,41 +56,24 @@
     </header>
 
     <div class="dashboard-banner">
-        <h2>Owner Dashboard — MAKIS CANTINE</h2>
+        <h2 id="dashboardTitle">Owner Dashboard — MAKIS CANTINE</h2>
         <p>Manage incoming orders and update your canteen's menu</p>
+        <div class="store-selector">
+            <label for="storeSelect">Viewing Dashboard for:</label>
+            <select id="storeSelect" onchange="switchStore()">
+                <option value="1">MAKIS CANTINE (Kallithea)</option>
+                <option value="2">Vegan Street (Exarchia)</option>
+            </select>
+        </div>
     </div>
 
     <div class="main-layout">
         <!-- Left Column: Incoming Orders -->
         <div class="orders-section">
             <h3>Incoming Orders</h3>
-
-            <div class="order-card" id="order-105">
-                <div class="order-details">
-                    <h4>Order #105 (Customer: Maria P.)</h4>
-                    <p>2x Special Street Burger, 2x Coca-Cola 330ml</p>
-                    <span class="order-price">Total: 16.00 €</span>
-                </div>
-                <div class="order-actions">
-                    <span class="status-tag" id="status-105">Status: Pending</span>
-                    <button class="btn-action" id="btn-105" onclick="advanceOrderStatus(105)">Mark as Ready</button>
-                </div>
-            </div>
-
-            <div class="order-card" id="order-104">
-                <div class="order-details">
-                    <h4>Order #104 (Customer: Nikos K.)</h4>
-                    <p>1x Chicken Nuggets Portion, 1x Bottled Water 500ml</p>
-                    <span class="order-price">Total: 5.50 €</span>
-                </div>
-                <div class="order-actions">
-                    <span class="status-tag" id="status-104" style="background-color: #A42AD4; color: white;">Status: Ready</span>
-                    <button class="btn-action" id="btn-104" onclick="advanceOrderStatus(104)">Complete Order</button>
-                </div>
-            </div>
+            <div id="ordersContainer"></div>
         </div>
 
-        <!-- Right Column: Add Menu Item -->
         <div class="add-item-section">
             <h3>Add New Menu Item</h3>
             <form onsubmit="addMenuItem(event)">
@@ -108,34 +95,121 @@
     </div>
 
     <script>
+        const ownerStoresData = {
+            "1": {
+                name: "MAKIS CANTINE",
+                orders: [
+                    { id: 105, customer: "Maria P.", items: "2x Special Street Burger, 2x Coca-Cola 330ml", total: 16.00, status: "Pending" },
+                    { id: 104, customer: "Nikos K.", items: "1x Chicken Nuggets Portion, 1x Bottled Water 500ml", total: 5.50, status: "Ready" }
+                ]
+            },
+            "2": {
+                name: "Vegan Street",
+                orders: [
+                    { id: 203, customer: "Eleni M.", items: "2x Falafel Wrap, 1x Bottled Water 500ml", total: 10.10, status: "Pending" },
+                    { id: 201, customer: "Giorgos D.", items: "1x Beyond Vegan Burger, 1x Coca-Cola 330ml", total: 8.70, status: "Ready" }
+                ]
+            }
+        };
+
+        function switchStore() {
+            const storeId = document.getElementById("storeSelect").value;
+            const store = ownerStoresData[storeId];
+
+            document.getElementById("dashboardTitle").textContent = `Owner Dashboard — ${store.name}`;
+
+            // Load the orders for the selected store
+            const savedOrders = JSON.parse(localStorage.getItem("kantinakias_orders")) || [];
+            const storeSavedOrders = savedOrders.filter(o => String(o.storeId) === String(storeId));
+
+            // Combine the saved orders with the default orders for the selected store
+            const combinedOrders = [...storeSavedOrders, ...store.orders];
+
+            const container = document.getElementById("ordersContainer");
+            container.innerHTML = "";
+
+            combinedOrders.forEach(order => {
+                const isReady = order.status === "Ready";
+                const isCompleted = order.status === "Completed";
+
+                let tagStyle = "";
+                if (isReady) tagStyle = 'style="background-color: #A42AD4; color: white;"';
+                if (isCompleted) tagStyle = 'style="background-color: #2c3e50; color: white;"';
+
+                const btnText = isReady ? "Complete Order" : "Mark as Ready";
+                const btnDisplay = isCompleted ? 'style="display: none;"' : "";
+
+                const card = document.createElement("div");
+                card.className = "order-card";
+                card.innerHTML = `
+                    <div class="order-details">
+                        <h4>Order #${order.id} (Customer: ${order.customer})</h4>
+                        <p>${order.items}</p>
+                        <span class="order-price">Total: ${Number(order.total).toFixed(2)} €</span>
+                    </div>
+                    <div class="order-actions">
+                        <span class="status-tag" id="status-${order.id}" ${tagStyle}>Status: ${order.status}</span>
+                        <button class="btn-action" id="btn-${order.id}" ${btnDisplay} onclick="advanceOrderStatus(${order.id})">${btnText}</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
         function advanceOrderStatus(orderId) {
             const statusEl = document.getElementById(`status-${orderId}`);
             const btnEl = document.getElementById(`btn-${orderId}`);
+            let newStatus = "";
 
             if (statusEl.textContent.includes("Pending")) {
+                newStatus = "Ready";
                 statusEl.textContent = "Status: Ready";
                 statusEl.style.backgroundColor = "#A42AD4";
                 statusEl.style.color = "white";
                 btnEl.textContent = "Complete Order";
-                // Later: PUT /api/orders/{id}/status?status=READY
             } else if (statusEl.textContent.includes("Ready")) {
+                newStatus = "Completed";
                 statusEl.textContent = "Status: Completed";
                 statusEl.style.backgroundColor = "#2c3e50";
                 statusEl.style.color = "white";
                 btnEl.style.display = "none";
-                // Later: PUT /api/orders/{id}/status?status=COMPLETED
+            }
+
+            // Update the order status in localStorage for persistence
+            if (newStatus) {
+                const savedOrders = JSON.parse(localStorage.getItem("kantinakias_orders")) || [];
+                const orderIndex = savedOrders.findIndex(o => o.id === orderId);
+                if (orderIndex !== -1) {
+                    savedOrders[orderIndex].status = newStatus;
+                    localStorage.setItem("kantinakias_orders", JSON.stringify(savedOrders));
+                }
             }
         }
 
         function addMenuItem(event) {
             event.preventDefault();
+            const storeId = document.getElementById("storeSelect").value;
+            const storeName = ownerStoresData[storeId].name;
             const name = document.getElementById("itemName").value;
-            const price = parseFloat(document.getElementById("itemPrice").value).toFixed(2);
+            const desc = document.getElementById("itemDesc").value;
+            const price = parseFloat(document.getElementById("itemPrice").value);
 
-            // Later: POST /api/stores/{id}/menu
-            alert(`"${name}" (${price} €) has been added to your menu! (Soon saved to the Java Back-End)`);
+            // Save the new menu item to localStorage for persistence
+            const savedMenuItems = JSON.parse(localStorage.getItem("kantinakias_menu")) || [];
+            savedMenuItems.push({
+                storeId: storeId,
+                name: name,
+                desc: desc,
+                price: price
+            });
+            localStorage.setItem("kantinakias_menu", JSON.stringify(savedMenuItems));
+
+            alert(`"${name}" (${price.toFixed(2)} €) added to ${storeName}'s menu!`);
             event.target.reset();
         }
+
+        // Initialize the dashboard with the first store's data
+        switchStore();
     </script>
 
 </body>

@@ -76,10 +76,30 @@
 
     <script>
         function searchStores() {
-            const area = document.getElementById("searchArea").value;
-            const cuisine = document.getElementById("cuisineFilter").value;
-            alert(`Σύντομα θα αναζητά: Περιοχή="${area}", Κουζίνα="${cuisine}" μέσω του Java API!`);
+            const areaInput = document.getElementById("searchArea").value.trim().toLowerCase();
+            const cuisineInput = document.getElementById("cuisineFilter").value.trim().toLowerCase();
+            const cards = document.querySelectorAll(".store-card");
+
+            cards.forEach(card => {
+                // Get the text content of the paragraphs inside the card
+                const paragraphs = card.querySelectorAll("p");
+                const storeArea = paragraphs[0].textContent.toLowerCase();
+                const storeCuisine = paragraphs[1].textContent.toLowerCase();
+
+                const matchesArea = areaInput === "" || storeArea.includes(areaInput);
+                const matchesCuisine = cuisineInput === "" || storeCuisine.includes(cuisineInput);
+
+                if (matchesArea && matchesCuisine) {
+                    card.style.display = "block";
+                } else {
+                    card.style.display = "none";
+                }
+            });
         }
+
+        // Add event listeners for real-time filtering
+        document.getElementById("searchArea").addEventListener("input", searchStores);
+        document.getElementById("cuisineFilter").addEventListener("change", searchStores);
     </script>
 
 </body>

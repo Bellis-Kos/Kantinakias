@@ -41,6 +41,7 @@
 
     <div class="container">
         <div class="page-header">
+            <div id="ordersList"></div>
             <h2>My Orders</h2>
             <button class="btn-refresh" onclick="refreshOrders()">↻ Refresh Status</button>
         </div>
@@ -77,10 +78,50 @@
     </div>
 
     <script>
-        function refreshOrders() {
-            // Later this will call GET /api/orders/my from the Java backend
-            alert("Checking for order status updates... Soon connected to the Java Back-End!");
+        // Example orders for demonstration purposes; in a real application, these would be fetched from the backend
+        const defaultOrders = [
+            { id: 102, storeName: "MAKIS CANTINE", items: "1x Special Street Burger, 1x Coca-Cola 330ml", total: 8.00, status: "Ready", date: "Yesterday" },
+            { id: 98, storeName: "Vegan Street", items: "2x Falafel Wrap", total: 8.60, status: "Completed", date: "2 days ago" }
+        ];
+
+        function loadMyOrders() {
+            const savedOrders = JSON.parse(localStorage.getItem("kantinakias_orders")) || [];
+            const allOrders = [...savedOrders, ...defaultOrders];
+            const container = document.getElementById("ordersList");
+            container.innerHTML = "";
+
+            allOrders.forEach(order => {
+                let badgeClass = "status-preparing";
+                let statusText = "Preparing";
+
+                if (order.status === "Ready") {
+                    badgeClass = "status-ready";
+                    statusText = "Ready for Pickup";
+                } else if (order.status === "Completed") {
+                    badgeClass = "status-completed";
+                    statusText = "Completed";
+                }
+
+                const card = document.createElement("div");
+                card.className = "order-card";
+                card.innerHTML = `
+                    <div class="order-info">
+                        <h4>Order #${order.id} — ${order.storeName}</h4>
+                        <p>${order.items} ${order.date ? `(${order.date})` : ""}</p>
+                        <span class="order-total">Total: ${Number(order.total).toFixed(2)} €</span>
+                    </div>
+                    <div class="status-badge ${badgeClass}">${statusText}</div>
+                `;
+                container.appendChild(card);
+            });
         }
+
+        // Function to refresh the orders list
+        function refreshOrders() {
+            loadMyOrders();
+        }
+
+        loadMyOrders();
     </script>
 
 </body>
